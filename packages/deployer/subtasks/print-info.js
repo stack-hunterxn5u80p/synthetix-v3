@@ -1,6 +1,4 @@
-const { promisify } = require('util');
 const chalk = require('chalk');
-const figlet = require('figlet');
 const { subtask } = require('hardhat/config');
 
 const logger = require('@synthetixio/core-js/utils/logger');
@@ -11,24 +9,11 @@ const { readPackageJson } = require('@synthetixio/core-js/utils/npm');
 const { SUBTASK_PRINT_INFO } = require('../task-names');
 
 subtask(SUBTASK_PRINT_INFO, 'Prints info about a deployment.').setAction(async (taskArguments) => {
-  await _printTitle();
+  await logger.title(`${readPackageJson().name}\nDEPLOYER`);
   await _printInfo(taskArguments);
 
   await prompter.confirmAction('Proceed with deployment');
 });
-
-async function _printTitle() {
-  async function printFiglet(msg) {
-    const text = await promisify(figlet.text.bind(figlet))(msg, { font: 'Slant' });
-    logger.log(chalk.red(text));
-  }
-
-  try {
-    await printFiglet(readPackageJson().name);
-  } catch (err) {} // eslint-disable-line no-empty
-
-  await printFiglet('           deployer');
-}
 
 async function _printInfo(taskArguments) {
   logger.log(chalk.yellow('\nPlease confirm these deployment parameters:'));
