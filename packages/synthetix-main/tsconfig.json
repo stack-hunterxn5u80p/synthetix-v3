@@ -1,5 +1,5 @@
 {
-  "extends": "../../tsconfig.json",
+  "extends": "../common-config/tsconfig.json",
   "compilerOptions": {
     "noEmit": true
   }
