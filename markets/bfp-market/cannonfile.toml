@@ -20,6 +20,9 @@ defaultValue = "main"
 [setting.spotMarketPackage]
 defaultValue = "synthetix-spot-market:latest"
 
+[setting.salt]
+defaultValue = "bfp-snax"
+
 # --- External Imports --- #
 
 [import.synthetix]
@@ -89,7 +92,6 @@ artifact = "contracts/Proxy.sol:Proxy"
 args = ["<%= contracts.CoreModule.address %>", "<%= settings.owner %>"]
 abiOf = ["CoreModule"]
 salt = "<%= settings.salt %>"
-depends = ["contract.CoreModule"]
 
 # --- Core Router --- #
 
@@ -132,7 +134,6 @@ args = ["<%= contracts.Router.address %>"]
 factory.PerpMarketProxy.abiOf = ["Router"]
 factory.PerpMarketProxy.event = "Upgraded"
 factory.PerpMarketProxy.arg = 0
-depends = ["contract.InitialPerpMarketProxy", "router.Router"]
 
 # @see: https://github.com/Synthetixio/synthetix-v3/blob/main/utils/core-modules/contracts/interfaces/IAssociatedSystemsModule.sol#L63
 [invoke.initOrUpgradeNft]
@@ -146,104 +147,11 @@ args = [
     "",
     "<%= imports.synthetix.contracts.AccountRouter.address %>",
 ]
-depends = ["invoke.upgradeProxy"]
 factory.PerpAccountProxy.abiOf = ["synthetix.AccountRouter"]
 factory.PerpAccountProxy.event = "AssociatedSystemSet"
 factory.PerpAccountProxy.arg = 2
 
-# --- Mocks --- #
-
-[contract.SettlementHookMock]
-artifact = "contracts/mocks/SettlementHookMock.sol:SettlementHookMock"
-args = ["<%= contracts.InitialPerpMarketProxy.address %>"]
-salt = "1"
-
-[contract.SettlementHook2Mock]
-artifact = "contracts/mocks/SettlementHookMock.sol:SettlementHookMock"
-args = ["<%= contracts.InitialPerpMarketProxy.address %>"]
-salt = "2"
-
-[contract.CollateralMock]
-artifact = "contracts/mocks/CollateralMock.sol:CollateralMock"
-args = []
-salt = "1"
-
-[contract.Collateral2Mock]
-artifact = "contracts/mocks/CollateralMock.sol:CollateralMock"
-args = []
-salt = "2"
-
-[contract.CollateralMockD18]
-artifact = "contracts/mocks/CollateralMock.sol:CollateralMock"
-args = []
-salt = "3"
-
-[contract.CollateralMockD8]
-artifact = "contracts/mocks/CollateralMock.sol:CollateralMock"
-args = []
-salt = "4"
-
-[invoke.initialize_CollateralMock]
-target = ["CollateralMock"]
-func = "initialize"
-args = ["CollateralMock", "CMOCK", "18"]
-depends = ["contract.CollateralMock"]
-
-[invoke.initialize_Collateral2Mock]
-target = ["Collateral2Mock"]
-func = "initialize"
-args = ["Collateral2Mock", "CMOCK2", "18"]
-depends = ["contract.Collateral2Mock"]
-
-[invoke.initialize_CollateralMockD18]
-target = ["CollateralMockD18"]
-func = "initialize"
-args = ["CollateralMockD18", "CMD18", "18"]
-depends = ["contract.CollateralMockD18"]
-
-[invoke.initialize_CollateralMockD8]
-target = ["CollateralMockD8"]
-func = "initialize"
-args = ["CollateralMockD18", "CMD8", "8"]
-depends = ["contract.CollateralMockD8"]
-
-[contract.MergeAccountSettlementHookMock]
-artifact = "contracts/mocks/MergeAccountSettlementHookMock.sol:MergeAccountSettlementHookMock"
-args = ["<%= contracts.InitialPerpMarketProxy.address %>"]
-depends = ["contract.InitialPerpMarketProxy"]
-salt = "3"
-
-# --- Market Post BFP Deployment Configuration --- #
-
-[invoke.setSynthetix]
-target = ["PerpMarketProxy"]
-fromCall.func = "owner"
-func = "setSynthetix"
-args = ["<%= imports.synthetix.contracts.CoreProxy.address %>"]
-depends = ["invoke.upgradeProxy"]
-
-[invoke.setSpotMarket]
-target = ["PerpMarketProxy"]
-fromCall.func = "owner"
-func = "setSpotMarket"
-args = ["<%= imports.spotMarket.contracts.SpotMarketProxy.address %>"]
-depends = ["invoke.upgradeProxy", "import.spotMarket"]
-
-[invoke.setPyth]
-target = ["PerpMarketProxy"]
-fromCall.func = "owner"
-func = "setPyth"
-args = ["<%= imports.pyth.contracts.Pyth.address %>"]
-depends = ["invoke.upgradeProxy", "import.pyth"]
-
-[invoke.setRewardDistributorImplementation]
-target = ["PerpMarketProxy"]
-fromCall.func = "owner"
-func = "setRewardDistributorImplementation"
-args = ["<%= contracts.PerpRewardDistributor.address %>"]
-depends = ["invoke.upgradeProxy", "contract.PerpRewardDistributor"]
-
-# --- Feature Flags --- #
+# --- Core feature flags --- #
 
 [invoke.addToFeatureFlagAllowlist_registerMarket]
 target = ["synthetix.CoreProxy"]
@@ -253,19 +161,3 @@ args = [
     "<%= formatBytes32String('registerMarket') %>",
     "<%= contracts.PerpMarketProxy.address %>",
 ]
-depends = ['invoke.upgradeProxy']
-
-[invoke.addToFeatureFlagAllowlist_claimRewards]
-target = ["synthetix.CoreProxy"]
-func = "addToFeatureFlagAllowlist"
-from = "<%= settings.owner %>"
-args = [
-    "<%= formatBytes32String('claimRewards') %>",
-    "<%= contracts.PerpMarketProxy.address %>",
-]
-depends = ['invoke.upgradeProxy']
-
-[invoke.enableAllFeatures]
-target = ["PerpMarketProxy"]
-func = "enableAllFeatures"
-from = "<%= settings.owner %>"
